@@ -1,7 +1,5 @@
-name: Daily sync
+name: Docker CI
 on:
-  schedule:
-    - cron: '17 2 * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -12,23 +10,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   sync:
-    if: github.event_name != 'schedule' || vars.AWS_BATCH_ENABLED != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t cedar-relay .
       - run: docker run --rm --entrypoint python cedar-relay -m unittest discover -v
-      - name: Sync or validate public sources
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_FILE_SEARCH_STORE: ${{ secrets.GEMINI_FILE_SEARCH_STORE }}
-        run: |
-          if [ "${{ github.event_name }}" = push ]; then
-            docker run --rm cedar-relay --scrape-only
-          elif [ -n "$GEMINI_API_KEY" ] && [ -n "$GEMINI_FILE_SEARCH_STORE" ]; then
-            docker run --rm -e GEMINI_API_KEY -e GEMINI_FILE_SEARCH_STORE cedar-relay
-          else
-            echo "::warning::Missing AI secrets, scraping only"
-            docker run --rm cedar-relay --scrape-only
-          fi
+      - run: docker run --rm cedar-relay --scrape-only

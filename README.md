@@ -1,6 +1,12 @@
 # Cedar Relay
 
-Python 3.12 modular monolith. The CLI controller coordinates three modules. Articles maps Zendesk DTOs to Markdown models. Knowledge builds upload DTOs and calls Gemini. Sync reconciles completed remote files against local revisions.
+Cedar Relay keeps a Gemini File Search store in sync with OptiSigns support articles. The same Python 3.12 image runs the daily import and answers questions on demand with `--ask`.
+
+[![Cedar Relay daily sync on AWS Batch and Fargate](architecture.png)](architecture.drawio)
+
+[Editable draw.io source](architecture.drawio) · [Terraform deployment](infra/README.md) · [Verified AWS run](infra/run.log)
+
+At 02:17 UTC daily, EventBridge Scheduler submits one AWS Batch job in `us-east-1`. Fargate uses the execution role to pull the image from ECR, inject the Gemini key from Parameter Store and send logs to CloudWatch. The container exits after one pass. GitHub Actions runs CI only.
 
 ## Run with Docker
 
@@ -19,12 +25,10 @@ For native runs install `pip install -r requirements.txt`, export the variables 
 
 ## Data and scheduling
 
-[AWS Batch deployment](infra/README.md) uses Terraform, Fargate and EventBridge Scheduler. Set the repository variable `AWS_BATCH_ENABLED=true` at cutover to skip scheduled GitHub runs while retaining CI.
+The CLI coordinates three modules in one process. **Articles** converts 30 unique Zendesk articles to Markdown and rechecks previously indexed IDs. **Sync** compares SHA-256 hashes and part metadata, resumes interrupted uploads and retires old parts after successful indexing. **Knowledge** uploads changed parts to Gemini and retrieves supporting documents for chat.
 
-Start with YouTube search and the English feed up to 30 unique articles. Recheck previously indexed IDs outside this selection. Keep missing articles until reviewed. Each Markdown file retains the source URL. Split near newlines with limits of 3900 UTF-8 bytes and 512 whitespace tokens including title and URL, one file per part. Gemini chunking uses 512 tokens with zero overlap. Logs count completed new parts, not provider telemetry. SHA-256 and part metadata persist in the store. A retry reuses completed parts. Replaced documents and their chunks are deleted after replacement indexing succeeds.
-
-[Daily runs and logs](https://github.com/Tonytai2611/cedar-relay-2611/actions/workflows/daily.yml) run at 02:17 UTC. Set repository secrets `GEMINI_API_KEY` and `GEMINI_FILE_SEARCH_STORE` for scheduled or manual sync. Pushes and unconfigured jobs only test and scrape.
+Each part repeats its title and source URL. Splitting near newlines keeps parts within 3,900 bytes and 512 whitespace tokens with zero overlap. Logs count completed uploads. [CloudWatch logs](https://us-east-1.console.aws.amazon.com/cloudwatch/home?region=us-east-1#logsV2:log-groups/log-group/$252Faws$252Fbatch$252Fcedar-relay-2611) require AWS access.
 
 ## Evidence
 
-Use `PROMPT` from `modules/knowledge/service.py` for assistant verification and ask the sample question above. A live screenshot with cited article URLs is pending credentials. Free-tier API keys do not guarantee free File Search indexing. Check current Google pricing and your project quotas before uploading. No billing is enabled by this application.
+The manual AWS run skipped all 30 unchanged articles and uploaded zero files. The sample CLI answer cited the [YouTube guide](https://support.optisigns.com/hc/en-us/articles/360051014713-How-to-Use-YouTube-with-OptiSigns). The AI Studio screenshot is pending.

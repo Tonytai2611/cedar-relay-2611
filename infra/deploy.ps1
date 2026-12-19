@@ -9,6 +9,7 @@ if ($PSVersionTable.PSVersion -lt [version]'7.3') { throw 'Use PowerShell 7.3+' 
 $PSNativeCommandUseErrorActionPreference = $true
 Set-Location (Split-Path $PSScriptRoot)
 $env:AWS_PROFILE = $Profile
+$env:AWS_PAGER = ''
 $env:AWS_REGION = 'us-east-1'
 $env:AWS_DEFAULT_REGION = 'us-east-1'
 if ((aws sts get-caller-identity --query Account --output text) -ne $Account) { throw 'Check AWS account' }

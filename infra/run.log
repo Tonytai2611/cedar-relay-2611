@@ -1,0 +1,6 @@
+AWS Batch manual smoke run, us-east-1
+Job ID 80a82854-1ef2-4d08-95b2-9152d410b0b4
+Status SUCCEEDED, exit code 0
+CloudWatch /aws/batch/cedar-relay-2611 / sync/default/af87c199d8db4d96b20e3b563528d83d
+2026-12-19T06:38:48.943Z scraped=30
+2026-12-19T06:38:48.969Z added=0 updated=0 skipped=30 files=0 chunks=0
