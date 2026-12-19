@@ -132,9 +132,18 @@ class PipelineTests(unittest.TestCase):
         metadata = [NS(key=k, string_value=v if isinstance(v, str) else None,
                        numeric_value=v if isinstance(v, int) else None) for k, v in attrs.items()]
         client.file_search_stores.documents.list.return_value = [
-            NS(name="doc", state="STATE_ACTIVE", custom_metadata=metadata)]
+            NS(name="doc", display_name="1-0.md", state="STATE_ACTIVE", custom_metadata=metadata)]
         rows = list(GeminiStore("fake", "fileSearchStores/test", client).files())
         self.assertEqual(rows, [dict(id="doc", attributes=attrs, status="completed")])
+
+    def test_large_article_id_survives_provider_rounding(self):
+        client = Mock()
+        client.file_search_stores.documents.list.return_value = [
+            NS(name="doc", display_name="360051014713-0.md", state="STATE_ACTIVE",
+               custom_metadata=[NS(key="owner", string_value="cedar-v1", numeric_value=None),
+                                NS(key="article", string_value=None, numeric_value=360051000000)])]
+        row = list(GeminiStore("fake", "fileSearchStores/test", client).files())[0]
+        self.assertEqual(row["attributes"]["article"], 360051014713)
 
     def test_delete_requires_own_store(self):
         store = GeminiStore("fake", "fileSearchStores/test", Mock())

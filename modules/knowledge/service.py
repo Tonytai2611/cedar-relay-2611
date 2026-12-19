@@ -31,13 +31,22 @@ class GeminiStore:
             attrs = {}
             for item in document.custom_metadata or []:
                 attrs[item.key] = item.string_value if item.string_value is not None else int(item.numeric_value)
+            # Gemini numeric metadata can round large Zendesk IDs. Recover legacy
+            # IDs from the exact display name and store all future values as text.
+            match = re.fullmatch(r"(\d+)-(\d+)\.md", document.display_name or "")
+            if attrs.get("owner") == "cedar-v1" and match:
+                attrs["article"] = int(match[1])
+                attrs["part"] = int(match[2])
+            for key in ("article", "part", "total"):
+                if key in attrs:
+                    attrs[key] = int(attrs[key])
             yield dict(id=document.name, attributes=attrs,
                        status="completed" if document.state == "STATE_ACTIVE" else "pending")
 
     def upload(self, chunk):
         self.require_store()
         metadata = [
-            dict(key=k, **({"string_value": v} if isinstance(v, str) else {"numeric_value": v}))
+            dict(key=k, string_value=str(v))
             for k, v in chunk.attributes.items()
         ]
         stream = io.BytesIO(chunk.text.encode())
