@@ -35,7 +35,7 @@ terraform -chdir=infra init -lockfile=readonly
 terraform -chdir=infra validate
 try {
     $env:TF_VAR_gemini_key = $settings.GEMINI_API_KEY
-    terraform -chdir=infra plan -input=false -out=deploy.tfplan
+    terraform -chdir=infra plan -no-color -input=false '-out=deploy.tfplan'
     if ((Read-Host 'Type apply after reviewing the plan') -ne 'apply') { return }
     terraform -chdir=infra apply deploy.tfplan
 } finally {
@@ -45,7 +45,7 @@ if ($Stage -ne 'bootstrap') { return }
 $repo = terraform -chdir=infra output -raw repository
 $image = "${repo}:$env:TF_VAR_image_tag"
 $registry = $repo.Split('/')[0]
-docker build --platform linux/amd64 -t $image .
+docker build --platform linux/amd64 --provenance=false --sbom=false -t $image .
 docker run --rm --entrypoint python $image -m unittest discover
 aws ecr get-login-password | docker login --username AWS --password-stdin $registry
 try {
