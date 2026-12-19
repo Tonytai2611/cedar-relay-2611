@@ -1,0 +1,33 @@
+name: Daily sync
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: cedar-daily
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t cedar-relay .
+      - run: docker run --rm --entrypoint python cedar-relay -m unittest discover -v
+      - name: Sync or validate public sources
+        env:
+          API_KEY: ${{ secrets.API_KEY }}
+          VECTOR_STORE_ID: ${{ secrets.VECTOR_STORE_ID }}
+        run: |
+          if [ "${{ github.event_name }}" = push ]; then
+            docker run --rm cedar-relay --scrape-only
+          elif [ -n "$API_KEY" ] && [ -n "$VECTOR_STORE_ID" ]; then
+            docker run --rm -e API_KEY -e VECTOR_STORE_ID cedar-relay
+          else
+            echo "::warning::Missing AI secrets, scraping only"
+            docker run --rm cedar-relay --scrape-only
+          fi
