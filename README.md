@@ -6,8 +6,6 @@ Cedar Relay keeps a Gemini File Search store in sync with OptiSigns support arti
 
 [Editable draw.io source](architecture.drawio) · [Terraform deployment](infra/README.md) · [Verified AWS run](infra/run.log)
 
-[Vietnamese code walkthrough with line-by-line explanations](docs/code-walkthrough.vi.md)
-
 At 02:17 UTC daily, EventBridge Scheduler submits one AWS Batch job in `us-east-1`. Fargate uses the execution role to pull the image from ECR, inject the Gemini key from Parameter Store and send logs to CloudWatch. The container exits after one pass. GitHub Actions runs CI only.
 
 ## Run with Docker
