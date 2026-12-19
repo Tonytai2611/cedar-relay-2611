@@ -20,13 +20,13 @@ jobs:
       - run: docker run --rm --entrypoint python cedar-relay -m unittest discover -v
       - name: Sync or validate public sources
         env:
-          API_KEY: ${{ secrets.API_KEY }}
-          VECTOR_STORE_ID: ${{ secrets.VECTOR_STORE_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_FILE_SEARCH_STORE: ${{ secrets.GEMINI_FILE_SEARCH_STORE }}
         run: |
           if [ "${{ github.event_name }}" = push ]; then
             docker run --rm cedar-relay --scrape-only
-          elif [ -n "$API_KEY" ] && [ -n "$VECTOR_STORE_ID" ]; then
-            docker run --rm -e API_KEY -e VECTOR_STORE_ID cedar-relay
+          elif [ -n "$GEMINI_API_KEY" ] && [ -n "$GEMINI_FILE_SEARCH_STORE" ]; then
+            docker run --rm -e GEMINI_API_KEY -e GEMINI_FILE_SEARCH_STORE cedar-relay
           else
             echo "::warning::Missing AI secrets, scraping only"
             docker run --rm cedar-relay --scrape-only

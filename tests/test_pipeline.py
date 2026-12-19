@@ -1,12 +1,13 @@
 import unittest
 from dataclasses import replace
 from unittest.mock import Mock, patch
+from types import SimpleNamespace as NS
 
 from modules.articles.external_dto import ZendeskArticle
 from modules.articles.normalizer import normalize
 from modules.articles.service import collect, FEED
 from modules.knowledge.internal_dto import split
-from modules.knowledge.service import OpenAIStore
+from modules.knowledge.service import GeminiStore
 from modules.sync.service import Counts, inventory, sync
 
 SOURCE = ZendeskArticle(1, "YouTube", "https://example.org/a",
@@ -97,19 +98,44 @@ class PipelineTests(unittest.TestCase):
 
     @patch("modules.knowledge.service.time.sleep")
     def test_upload_waits_for_completion(self, sleep):
-        http = Mock(headers={})
-        http.request.side_effect = [response({"id": "file-1"}), response({"status": "in_progress"}),
-                                    response({"status": "completed"})]
-        OpenAIStore("fake", "vs_test", http).upload(split(self.article)[0])
-        self.assertTrue(http.request.call_args.args[1].endswith("/vs_test/files/file-1"))
+        client = Mock()
+        client.file_search_stores.upload_to_file_search_store.return_value = NS(done=False)
+        client.operations.get.return_value = NS(done=True, error=None)
+        GeminiStore("fake", "fileSearchStores/test", client).upload(split(self.article)[0])
         sleep.assert_called_once()
+        client.operations.get.assert_called_once()
 
     def test_failed_index(self):
-        http = Mock(headers={})
-        http.request.side_effect = [response({"id": "file-1"}), response({"status": "failed"})]
+        client = Mock()
+        client.file_search_stores.upload_to_file_search_store.return_value = NS(done=True, error="quota")
         with self.assertRaises(RuntimeError):
-            OpenAIStore("fake", "vs_test", http).upload(split(self.article)[0])
+            GeminiStore("fake", "fileSearchStores/test", client).upload(split(self.article)[0])
 
     def test_missing_key(self):
         with self.assertRaises(ValueError):
-            OpenAIStore("", "vs_test")
+            GeminiStore("", "fileSearchStores/test")
+
+    def test_inventory_metadata(self):
+        client = Mock()
+        attrs = split(self.article)[0].attributes
+        metadata = [NS(key=k, string_value=v if isinstance(v, str) else None,
+                       numeric_value=v if isinstance(v, int) else None) for k, v in attrs.items()]
+        client.file_search_stores.documents.list.return_value = [
+            NS(name="doc", state="STATE_ACTIVE", custom_metadata=metadata)]
+        rows = list(GeminiStore("fake", "fileSearchStores/test", client).files())
+        self.assertEqual(rows, [dict(id="doc", attributes=attrs, status="completed")])
+
+    def test_delete_requires_own_store(self):
+        store = GeminiStore("fake", "fileSearchStores/test", Mock())
+        with self.assertRaises(ValueError):
+            store.remove("fileSearchStores/other/documents/a")
+
+    def test_ask_uses_store_and_prompt(self):
+        from modules.knowledge.service import PROMPT
+        client = Mock()
+        client.models.generate_content.return_value = NS(text="Article URL: https://example.org/a")
+        store = GeminiStore("fake", "fileSearchStores/test", client)
+        self.assertIn("Article URL:", store.ask("YouTube?", "gemini-2.5-flash-lite"))
+        config = client.models.generate_content.call_args.kwargs["config"]
+        self.assertEqual(config["system_instruction"], PROMPT)
+        self.assertEqual(config["tools"][0]["file_search"]["file_search_store_names"], [store.store_id])
