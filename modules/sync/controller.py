@@ -29,7 +29,7 @@ def run():
             print("GEMINI_FILE_SEARCH_STORE=" + store.create())
             return 0
         if options.ask is not None:
-            print(store.ask(options.ask, os.getenv("GEMINI_MODEL") or "gemini-2.5-flash-lite"))
+            print(store.ask(options.ask, os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite"))
             return 0
         with requests.Session() as http:
             retries = Retry(total=3, backoff_factor=1, status_forcelist=[429, 500, 502, 503, 504])

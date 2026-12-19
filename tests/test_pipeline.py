@@ -146,7 +146,7 @@ class PipelineTests(unittest.TestCase):
         client = Mock()
         client.models.generate_content.return_value = NS(text="Article URL: https://example.org/a")
         store = GeminiStore("fake", "fileSearchStores/test", client)
-        self.assertIn("Article URL:", store.ask("YouTube?", "gemini-2.5-flash-lite"))
+        self.assertIn("Article URL:", store.ask("YouTube?", "gemini-3.5-flash-lite"))
         config = client.models.generate_content.call_args.kwargs["config"]
         self.assertEqual(config["system_instruction"], PROMPT)
         self.assertEqual(config["tools"][0]["file_search"]["file_search_store_names"], [store.store_id])
