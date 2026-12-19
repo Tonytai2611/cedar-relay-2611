@@ -1,0 +1,8 @@
+*
+!main.py
+!modules/
+!modules/**
+!tests/
+!tests/**
+!requirements.txt
+**/__pycache__
