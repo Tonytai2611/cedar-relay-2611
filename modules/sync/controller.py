@@ -13,6 +13,7 @@ from .service import Counts, inventory, sync
 
 
 def run():
+    """CLI controller for one-shot ingestion, store creation, or a single question."""
     parser = argparse.ArgumentParser()
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--scrape-only", action="store_true")
@@ -36,6 +37,7 @@ def run():
             http.mount("https://", HTTPAdapter(max_retries=retries))
             articles = collect(http)
             index = inventory(store) if store else {}
+            # Previously indexed articles still need updates after leaving the sample feed.
             articles.extend(refresh(http, index.keys() - {a.id for a in articles}))
 
         output = Path("data/articles")

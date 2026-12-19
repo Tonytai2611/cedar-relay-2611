@@ -44,6 +44,7 @@ class GeminiStore:
                        status="completed" if document.state == "STATE_ACTIVE" else "pending")
 
     def upload(self, chunk):
+        """Upload through the API and wait for indexing before declaring success."""
         self.require_store()
         metadata = [
             dict(key=k, string_value=str(v))
@@ -72,6 +73,7 @@ class GeminiStore:
         self.client.file_search_stores.documents.delete(name=file_id, config={"force": True})
 
     def ask(self, question, model):
+        # Bind each question to the existing store and the assignment's system prompt.
         self.require_store()
         result = self.client.models.generate_content(
             model=model, contents=question,

@@ -31,4 +31,6 @@ Each part repeats its title and source URL. Splitting near newlines keeps parts 
 
 ## Evidence
 
-The manual AWS run skipped all 30 unchanged articles and uploaded zero files. The sample CLI answer cited the [YouTube guide](https://support.optisigns.com/hc/en-us/articles/360051014713-How-to-Use-YouTube-with-OptiSigns). The AI Studio screenshot is pending.
+The manual AWS run skipped all 30 unchanged articles and uploaded zero files. The [CLI screenshot](docs/assistant-cli.png) shows the YouTube and screen-pairing questions, answers with cited support URLs, and 14 passing tests. The separately requested AI Studio screenshot is still pending.
+
+<a href="docs/assistant-cli.png"><img src="docs/assistant-cli.png" alt="Real CLI answers to YouTube and screen-pairing questions with source URLs and passing tests" width="420"></a>

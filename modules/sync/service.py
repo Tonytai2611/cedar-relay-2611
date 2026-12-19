@@ -14,10 +14,12 @@ class Counts:
 
 
 def inventory(store):
+    """Rebuild sync state from remote metadata so disposable containers can resume."""
     grouped = defaultdict(list)
     for item in store.files():
         attrs = item.get("attributes") or {}
         if attrs.get("owner") == "cedar-v1":
+            # Leave documents owned by other applications outside this sync's scope.
             grouped[attrs["article"]].append(item)
     return grouped
 
@@ -28,12 +30,14 @@ def sync(articles, store, index, counts):
         obsolete = {row["id"] for row in old}
         uploaded = 0
         for chunk in split(article):
+            # Only completed parts with matching revision metadata can be reused.
             existing = next((row for row in old if row["status"] == "completed"
                              and row["attributes"] == chunk.attributes), None)
             if existing:
                 obsolete.remove(existing["id"])
                 continue
             store.upload(chunk)
+            # Count a part only after the provider confirms indexing completed.
             counts.files += 1
             counts.chunks += 1
             uploaded += 1

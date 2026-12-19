@@ -9,6 +9,7 @@ SEARCH = ROOT + "/articles/search.json?query=youtube&locale=en-us"
 
 
 def collect(http, minimum=30):
+    """Collect a unique sample with a YouTube guide for the required demo question."""
     articles = {}
     visited = set()
     url = SEARCH

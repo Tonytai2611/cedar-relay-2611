@@ -20,6 +20,7 @@ def split(article: Article):
     word_budget = 512 - len(article.header.split())
     if word_budget < 1:
         raise ValueError("Article metadata exceeds whitespace token budget")
+    # Include the title and source URL in the revision hash, not just the body.
     digest = sha256(article.markdown.encode()).hexdigest()
     parts = []
     remaining = article.body
@@ -34,6 +35,7 @@ def split(article: Article):
                 part = part[:boundary + 1]
         parts.append(part)
         remaining = remaining[len(part):]
+    # Repeat the source header so every retrieved part can cite the original article.
     return [
         Chunk(f"{article.id}-{i}.md", article.header + part,
               dict(owner="cedar-v1", article=article.id, digest=digest, part=i, total=len(parts)))
