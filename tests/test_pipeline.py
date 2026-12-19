@@ -115,6 +115,17 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             GeminiStore("", "fileSearchStores/test")
 
+    def test_gemini_chunk_limit(self):
+        article = replace(self.article, body="a b c " * 2000)
+        parts = split(article)
+        self.assertTrue(all(len(p.text.split()) <= 512 for p in parts))
+        self.assertEqual("".join(p.text.removeprefix(article.header) for p in parts), article.body)
+        client = Mock()
+        client.file_search_stores.upload_to_file_search_store.return_value = NS(done=True, error=None)
+        GeminiStore("fake", "fileSearchStores/test", client).upload(parts[0])
+        config = client.file_search_stores.upload_to_file_search_store.call_args.kwargs["config"]
+        self.assertEqual(config["chunking_config"]["white_space_config"]["max_tokens_per_chunk"], 512)
+
     def test_inventory_metadata(self):
         client = Mock()
         attrs = split(self.article)[0].attributes

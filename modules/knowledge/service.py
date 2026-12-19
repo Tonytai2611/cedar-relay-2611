@@ -46,7 +46,7 @@ class GeminiStore:
             config=dict(display_name=chunk.name, mime_type="text/markdown",
                         custom_metadata=metadata,
                         chunking_config={"white_space_config": {
-                            "max_tokens_per_chunk": 4096, "max_overlap_tokens": 0}}))
+                            "max_tokens_per_chunk": 512, "max_overlap_tokens": 0}}))
         for _ in range(90):
             if operation.done:
                 if operation.error:

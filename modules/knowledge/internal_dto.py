@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from hashlib import sha256
+import re
 
 from modules.articles.model import Article
 
@@ -12,15 +13,21 @@ class Chunk:
 
 
 def split(article: Article):
-    # A byte-level tokenizer cannot produce more ordinary tokens than UTF-8 bytes.
+    # Bound both upload bytes and Gemini's whitespace chunk size.
     budget = 3900 - len(article.header.encode())
     if budget < 256:
         raise ValueError("Article metadata too long")
+    word_budget = 512 - len(article.header.split())
+    if word_budget < 1:
+        raise ValueError("Article metadata exceeds whitespace token budget")
     digest = sha256(article.markdown.encode()).hexdigest()
     parts = []
     remaining = article.body
     while remaining:
         part = remaining[:budget].encode()[:budget].decode(errors="ignore")
+        words = list(re.finditer(r"\S+", part))
+        if len(words) > word_budget:
+            part = part[:words[word_budget].start()]
         if len(part) < len(remaining):
             boundary = part.rfind("\n", len(part) // 2)
             if boundary >= 0:
