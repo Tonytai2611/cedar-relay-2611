@@ -33,4 +33,6 @@ Each part repeats its title and source URL. Splitting near newlines keeps parts 
 
 The manual AWS run skipped all 30 unchanged articles and uploaded zero files. The [CLI screenshot](docs/assistant-cli.png) shows API-backed answers with cited URLs and 14 passing tests. The [AI Studio screenshot](docs/assistant-ai-studio.png) shows the required YouTube question answered in five bullets with an Article URL, using an attached document and the system prompt. This Playground check is separate from the API-backed File Search store.
 
+The screenshots show the desktop clock on December 19, 2026 at 2:32 PM (AI Studio) and 2:33 PM (CLI). These are capture times; the AI Studio response itself displays 2:12 PM.
+
 <a href="docs/assistant-ai-studio.png"><img src="docs/assistant-ai-studio.png" alt="AI Studio answers the sample YouTube question in five bullets with a cited Article URL" width="640"></a>
