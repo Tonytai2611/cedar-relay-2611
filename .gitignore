@@ -5,3 +5,8 @@ __pycache__/
 .venv/
 *.pyc
 .local/
+.terraform/
+*.tfstate*
+*.tfplan
+*.tfvars*
+crash*.log

@@ -12,6 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   sync:
+    if: github.event_name != 'schedule' || vars.AWS_BATCH_ENABLED != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
