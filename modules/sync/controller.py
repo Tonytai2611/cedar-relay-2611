@@ -1,5 +1,6 @@
 import argparse
 import os
+from time import monotonic
 from dataclasses import asdict
 from pathlib import Path
 
@@ -21,10 +22,12 @@ def run():
     modes.add_argument("--create-store", action="store_true")
     options = parser.parse_args()
     counts = Counts()
+    started = monotonic()
+    status = "FAILED"
     try:
         store = None
         if not options.scrape_only:
-            store = GeminiStore(os.getenv("GEMINI_API_KEY"),
+            store = GeminiStore(os.getenv("GEMINI_API_KEY") or os.getenv("API_KEY"),
                                 os.getenv("GEMINI_FILE_SEARCH_STORE", ""))
         if options.create_store:
             print("GEMINI_FILE_SEARCH_STORE=" + store.create())
@@ -36,6 +39,10 @@ def run():
             retries = Retry(total=3, backoff_factor=1, status_forcelist=[429, 500, 502, 503, 504])
             http.mount("https://", HTTPAdapter(max_retries=retries))
             articles = collect(http)
+            # Bootstrap only after a successful scrape. Queries never create stores.
+            if store and not store.store_id:
+                store.store_id = store.create()
+                print("GEMINI_FILE_SEARCH_STORE=" + store.store_id, flush=True)
             index = inventory(store) if store else {}
             # Previously indexed articles still need updates after leaving the sample feed.
             articles.extend(refresh(http, index.keys() - {a.id for a in articles}))
@@ -47,7 +54,9 @@ def run():
         print(f"scraped={len(articles)}", flush=True)
         if store:
             sync(articles, store, index, counts)
+        status = "SUCCESS"
         return 0
     finally:
         if not options.scrape_only and not options.create_store and options.ask is None:
-            print(" ".join(f"{k}={v}" for k, v in asdict(counts).items()))
+            summary = " ".join(f"{k}={v}" for k, v in asdict(counts).items())
+            print(f"{summary} status={status} duration_s={monotonic() - started:.2f}", flush=True)

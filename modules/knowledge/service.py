@@ -3,6 +3,7 @@ import re
 import time
 
 from google import genai
+from .citations import grounded_answer
 
 PROMPT = """You are OptiBot, the customer-support bot for OptiSigns.com.
 • Tone: helpful, factual, concise.
@@ -14,7 +15,7 @@ PROMPT = """You are OptiBot, the customer-support bot for OptiSigns.com.
 class GeminiStore:
     def __init__(self, key, store_id="", client=None):
         if not key or (store_id and not re.fullmatch(r"fileSearchStores/[a-zA-Z0-9_-]+", store_id)):
-            raise ValueError("Set GEMINI_API_KEY and a valid GEMINI_FILE_SEARCH_STORE")
+            raise ValueError("Set GEMINI_API_KEY or API_KEY and check GEMINI_FILE_SEARCH_STORE")
         self.client = client or genai.Client(api_key=key)
         self.store_id = store_id
 
@@ -81,4 +82,4 @@ class GeminiStore:
                     "tools": [{"file_search": {"file_search_store_names": [self.store_id]}}]})
         if not result.text:
             raise RuntimeError("No assistant response")
-        return result.text
+        return grounded_answer(result)

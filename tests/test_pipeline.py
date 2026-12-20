@@ -153,7 +153,10 @@ class PipelineTests(unittest.TestCase):
     def test_ask_uses_store_and_prompt(self):
         from modules.knowledge.service import PROMPT
         client = Mock()
-        client.models.generate_content.return_value = NS(text="Article URL: https://example.org/a")
+        context = NS(title="1-0.md", text=None)
+        metadata = NS(grounding_chunks=[NS(retrieved_context=context)])
+        client.models.generate_content.return_value = NS(
+            text="Open Apps.", candidates=[NS(grounding_metadata=metadata)])
         store = GeminiStore("fake", "fileSearchStores/test", client)
         self.assertIn("Article URL:", store.ask("YouTube?", "gemini-3.5-flash-lite"))
         config = client.models.generate_content.call_args.kwargs["config"]

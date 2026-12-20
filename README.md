@@ -10,18 +10,17 @@ At 02:17 UTC daily, EventBridge Scheduler submits one AWS Batch job in `us-east-
 
 ## Run with Docker
 
-Copy `.env.sample` to `.env`. Set `GEMINI_API_KEY`. Run the create command below, then copy its printed store name into `GEMINI_FILE_SEARCH_STORE` in that file. Only sync and chat require a store. Do not reuse exposed API keys.
+Copy `.env.sample` to `.env` and set `GEMINI_API_KEY` (or `API_KEY`). The first sync creates a store if none is configured. **Save the printed `GEMINI_FILE_SEARCH_STORE=...` in `.env` before asking or syncing again.** Each sync with a blank store creates another one.
 
 ```sh
 docker build -t cedar-relay .
 docker run --rm --entrypoint python cedar-relay -m unittest discover -v
 docker run --rm -v "${PWD}/data:/app/data" cedar-relay --scrape-only
-docker run --rm --env-file .env cedar-relay --create-store
 docker run --rm --env-file .env cedar-relay
 docker run --rm --env-file .env cedar-relay --ask "How do I add a YouTube video?"
 ```
 
-For native runs install `pip install -r requirements.txt`, export the variables and run `python main.py`. Each sync exits after one pass. Keep the data mount writable by UID 10001.
+For a key-only first run, export `API_KEY` and use `docker run --rm -e API_KEY cedar-relay`. Each sync exits after one pass. Keep the data mount writable by UID 10001.
 
 ## Data and scheduling
 
@@ -31,7 +30,7 @@ Each part repeats its title and source URL. Splitting near newlines keeps parts 
 
 ## Evidence
 
-The manual AWS run skipped all 30 unchanged articles and uploaded zero files. The [CLI screenshot](docs/assistant-cli.png) shows API-backed answers with cited URLs and 14 passing tests. The [AI Studio screenshot](docs/assistant-ai-studio.png) shows the required YouTube question answered in five bullets with an Article URL, using an attached document and the system prompt. This Playground check is separate from the API-backed File Search store.
+The [scheduled AWS run](infra/run.log) on December 20, 2026 exited 0 with 30 unchanged articles and zero uploads. The [CLI screenshot](docs/assistant-cli.png) shows earlier API-backed answers. The CLI now requires File Search evidence and displays up to three retrieved article URLs. The [AI Studio check](docs/assistant-ai-studio.png) used one attached article and the assignment prompt separately from the API store.
 
 The screenshots show the desktop clock on December 19, 2026 at 2:32 PM (AI Studio) and 2:33 PM (CLI). These are capture times; the AI Studio response itself displays 2:12 PM.
 
